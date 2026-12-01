@@ -12,6 +12,7 @@ export function RecipientForm({ recipient, settings, isNew }: { recipient: Recip
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
   const reasons = blockingReasons(value, settings);
+  const currentYear = value.yearAmounts.find((year) => year.fiscalYear === settings.fiscalYear);
 
   function patch(partial: Partial<Recipient>) {
     setValue((current) => ({ ...current, ...partial }));
@@ -66,6 +67,15 @@ export function RecipientForm({ recipient, settings, isNew }: { recipient: Recip
             <option value="suspended">停止</option>
           </select>
         </Field>
+        <Field label={`請求金額（${settings.fiscalYearLabel}）`}>
+          <input
+            className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2"
+            inputMode="numeric"
+            placeholder="空欄は未確定"
+            value={currentYear?.amountYen ?? ""}
+            onChange={(event) => setCurrentAmount(event.target.value)}
+          />
+        </Field>
         <Field label="送付先住所" className="md:col-span-2">
           <textarea className="min-h-20 w-full rounded-md border border-[var(--line)] bg-white px-3 py-2" value={value.address} onChange={(event) => patch({ address: event.target.value })} />
         </Field>
@@ -87,90 +97,6 @@ export function RecipientForm({ recipient, settings, isNew }: { recipient: Recip
         <p className="text-sm text-[#2f6b45]">この内容なら正式発行できます。</p>
       )}
 
-      <section className="rounded-xl border border-[var(--line)] bg-white p-4">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-semibold">年度別請求金額</h2>
-          <button
-            type="button"
-            className="text-sm underline"
-            onClick={() =>
-              patch({
-                yearAmounts: [
-                  ...value.yearAmounts,
-                  {
-                    fiscalYear: settings.fiscalYear,
-                    label: settings.fiscalYearLabel,
-                    amountYen: null,
-                    description: "",
-                    lines: [],
-                    dueDate: null,
-                    dueText: null,
-                    sourceSheet: "",
-                  },
-                ],
-              })
-            }
-          >
-            年度を追加
-          </button>
-        </div>
-        <div className="space-y-4">
-          {value.yearAmounts.map((year, index) => (
-            <div key={`${year.fiscalYear}-${index}`} className="rounded-lg border border-[var(--line)] p-3">
-              <div className="grid gap-2 md:grid-cols-4">
-                <input className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2" type="number" value={year.fiscalYear} onChange={(event) => updateYear(index, { fiscalYear: Number(event.target.value) })} />
-                <input className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2" value={year.label} onChange={(event) => updateYear(index, { label: event.target.value })} />
-                <input
-                  className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2"
-                  inputMode="numeric"
-                  placeholder="金額（空欄は未確定）"
-                  value={year.amountYen ?? ""}
-                  onChange={(event) =>
-                    updateYear(index, { amountYen: event.target.value === "" ? null : Number(event.target.value) })
-                  }
-                />
-                <input
-                  className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2"
-                  type="date"
-                  value={year.dueDate ?? ""}
-                  onChange={(event) => updateYear(index, { dueDate: event.target.value || null })}
-                />
-              </div>
-              <div className="mt-3 space-y-2">
-                {year.lines.map((line, lineIndex) => (
-                  <div key={lineIndex} className="grid grid-cols-[1fr_140px_auto] gap-2">
-                    <input
-                      className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2"
-                      value={line.label}
-                      onChange={(event) => updateLine(index, lineIndex, { label: event.target.value })}
-                    />
-                    <input
-                      className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2"
-                      inputMode="numeric"
-                      value={line.amountYen}
-                      onChange={(event) => updateLine(index, lineIndex, { amountYen: Number(event.target.value) })}
-                    />
-                    <button type="button" className="text-sm" onClick={() => removeLine(index, lineIndex)}>
-                      削除
-                    </button>
-                  </div>
-                ))}
-                <button
-                  type="button"
-                  className="text-sm underline"
-                  onClick={() =>
-                    updateYear(index, { lines: [...year.lines, { label: "", amountYen: 0 }] })
-                  }
-                >
-                  明細を追加
-                </button>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
-
-
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={pending} className="rounded-md bg-[var(--seal)] px-4 py-2 text-white disabled:opacity-60">
           {pending ? "保存中" : "保存する"}
@@ -180,6 +106,8 @@ export function RecipientForm({ recipient, settings, isNew }: { recipient: Recip
             type="button"
             className="text-sm text-[var(--seal)] underline"
             onClick={async () => {
+              const label = value.name.trim() || value.addressee.trim() || "この請求先";
+              if (!window.confirm(`${label}を削除します。削除すると元に戻せません。`)) return;
               const result = await deleteRecipientAction(value.id);
               if (result && !result.ok) {
                 setMessage(result.error);
@@ -192,27 +120,29 @@ export function RecipientForm({ recipient, settings, isNew }: { recipient: Recip
             削除する
           </button>
         ) : null}
-        {message ? <p className="text-sm">{message}</p> : null}
+        {message ? (
+          <p className={`text-sm ${message === "保存しました" ? "text-[#2f6b45]" : "text-[var(--seal)]"}`}>{message}</p>
+        ) : null}
       </div>
     </form>
   );
 
-  function updateYear(index: number, partial: Partial<Recipient["yearAmounts"][number]>) {
-    patch({
-      yearAmounts: value.yearAmounts.map((year, yearIndex) => (yearIndex === index ? { ...year, ...partial } : year)),
-    });
-  }
-
-  function updateLine(yearIndex: number, lineIndex: number, partial: Partial<Recipient["yearAmounts"][number]["lines"][number]>) {
-    const year = value.yearAmounts[yearIndex];
-    updateYear(yearIndex, {
-      lines: year.lines.map((line, index) => (index === lineIndex ? { ...line, ...partial } : line)),
-    });
-  }
-
-  function removeLine(yearIndex: number, lineIndex: number) {
-    const year = value.yearAmounts[yearIndex];
-    updateYear(yearIndex, { lines: year.lines.filter((_, index) => index !== lineIndex) });
+  function setCurrentAmount(raw: string) {
+    const amountYen = raw === "" ? null : Number(raw);
+    const nextYear = {
+      fiscalYear: settings.fiscalYear,
+      label: settings.fiscalYearLabel,
+      amountYen,
+      description: currentYear?.description ?? "",
+      lines: currentYear?.lines ?? [],
+      dueDate: null,
+      dueText: null,
+      sourceSheet: currentYear?.sourceSheet ?? "",
+    };
+    const yearAmounts = currentYear
+      ? value.yearAmounts.map((year) => (year.fiscalYear === settings.fiscalYear ? { ...year, ...nextYear } : year))
+      : [...value.yearAmounts, nextYear];
+    patch({ yearAmounts });
   }
 }
 
@@ -224,3 +154,4 @@ function Field({ label, children, className = "" }: { label: string; children: R
     </label>
   );
 }
+
