@@ -1,9 +1,8 @@
-import Link from "next/link";
 import { notFound } from "next/navigation";
-import { PageTitle, Panel } from "@/components/shell";
+import { PageTitle } from "@/components/shell";
 import { RecipientForm } from "@/components/recipient-form";
-import { formatYen } from "@/lib/format";
-import { yearAmountFor } from "@/lib/invoice-rules";
+import { RecipientIssue } from "@/components/recipient-issue";
+import { blockingReasons } from "@/lib/invoice-rules";
 import { getRepository } from "@/lib/store";
 
 export default async function RecipientDetailPage({ params }: { params: Promise<{ id: string }> }) {
@@ -11,18 +10,11 @@ export default async function RecipientDetailPage({ params }: { params: Promise<
   const state = await (await getRepository()).getState();
   const recipient = state.recipients.find((item) => item.id === id);
   if (!recipient) notFound();
-  const year = yearAmountFor(recipient, state.settings.fiscalYear);
+  const reasons = blockingReasons(recipient, state.settings);
   return (
     <div className="space-y-6">
       <PageTitle title={recipient.name || "請求先"} description={recipient.buildingName || undefined} />
-      <Panel>
-        <p className="text-sm">
-          請求額 {formatYen(year?.amountYen ?? null)}
-        </p>
-        <Link href={`/invoices/preview?ids=${recipient.id}`} className="mt-2 inline-block text-sm underline">
-          請求書プレビュー
-        </Link>
-      </Panel>
+      <RecipientIssue recipientId={recipient.id} reasons={reasons} />
       <RecipientForm recipient={recipient} settings={state.settings} />
     </div>
   );

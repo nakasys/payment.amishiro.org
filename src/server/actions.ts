@@ -9,10 +9,7 @@ import { parseBillingWorkbook } from "@/lib/excel/parse-workbook";
 import { blockingReasons, buildSnapshot, formatInvoiceNumber } from "@/lib/invoice-rules";
 import { getRepository } from "@/lib/store";
 import type {
-  BankAccount,
-  ContactInfo,
   Invoice,
-  IssuerInfo,
   LabelSettings,
   Payment,
   Recipient,
@@ -72,13 +69,6 @@ function sanitizeYears(years: YearAmount[]): YearAmount[] {
     .filter((year) => Number.isFinite(year.fiscalYear) && year.fiscalYear > 1900);
 }
 
-function cleanPartial<T extends object>(value: T | null | undefined): T | null {
-  if (!value) return null;
-  const entries = Object.entries(value).filter(([, item]) => typeof item === "string" && item.trim());
-  if (entries.length === 0) return null;
-  return Object.fromEntries(entries.map(([key, item]) => [key, String(item).trim()])) as T;
-}
-
 export async function saveRecipientAction(input: Recipient) {
   await assertCanAccess();
   const repo = await getRepository();
@@ -102,10 +92,14 @@ export async function saveRecipientAction(input: Recipient) {
     notes: input.notes.trim(),
     status: input.status === "suspended" ? "suspended" : "active",
     reviewFlags: [...new Set(input.reviewFlags.filter((flag) => FLAGS.includes(flag)))],
-    yearAmounts: sanitizeYears(input.yearAmounts),
-    bankOverride: cleanPartial<Partial<BankAccount>>(input.bankOverride),
-    contactOverride: cleanPartial<Partial<ContactInfo>>(input.contactOverride),
-    issuerOverride: cleanPartial<Partial<IssuerInfo>>(input.issuerOverride),
+    yearAmounts: sanitizeYears(input.yearAmounts).map((year) =>
+      year.fiscalYear === state.settings.fiscalYear
+        ? { ...year, label: state.settings.fiscalYearLabel, dueDate: null }
+        : year,
+    ),
+    bankOverride: null,
+    contactOverride: null,
+    issuerOverride: null,
     sourceSheet: existing?.sourceSheet ?? input.sourceSheet ?? "",
     sourceFileName: existing?.sourceFileName ?? "",
     sourceRaw: existing?.sourceRaw ?? {},
@@ -166,6 +160,7 @@ export async function saveSettingsAction(formData: FormData) {
   };
   await repo.saveSettings(settings);
   refresh(["/settings", "/dashboard", "/invoices"]);
+  redirect("/settings?saved=1");
 }
 
 export async function saveLabelSettingsAction(settings: LabelSettings) {
@@ -232,7 +227,12 @@ export async function issueInvoicesAction(ids: string[], issuedOn: string) {
     };
   });
   await repo.saveIssued(invoices, sequence);
-  refresh(["/invoices", "/dashboard", "/payments", "/recipients"]);
+  refresh([
+    "/invoices",
+    "/dashboard",
+    "/recipients",
+    ...uniqueIds.map((id) => `/recipients/${id}`),
+  ]);
   return { ok: true as const, invoiceIds: invoices.map((invoice) => invoice.id) };
 }
 
