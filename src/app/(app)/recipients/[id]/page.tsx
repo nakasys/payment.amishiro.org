@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageTitle, Panel } from "@/components/shell";
 import { RecipientForm } from "@/components/recipient-form";
-import { formatDate, formatYen } from "@/lib/format";
+import { formatYen } from "@/lib/format";
 import { yearAmountFor } from "@/lib/invoice-rules";
 import { getRepository } from "@/lib/store";
 
@@ -12,7 +12,6 @@ export default async function RecipientDetailPage({ params }: { params: Promise<
   const recipient = state.recipients.find((item) => item.id === id);
   if (!recipient) notFound();
   const year = yearAmountFor(recipient, state.settings.fiscalYear);
-  const invoices = state.invoices.filter((invoice) => invoice.recipientId === recipient.id);
   return (
     <div className="space-y-6">
       <PageTitle title={recipient.name || "請求先"} description={recipient.sourceSheet ? `元シート: ${recipient.sourceSheet.replace(/^[\d.\-]+/, "").trim() || recipient.sourceSheet}` : "手入力"} />
@@ -25,22 +24,6 @@ export default async function RecipientDetailPage({ params }: { params: Promise<
         </Link>
       </Panel>
       <RecipientForm recipient={recipient} settings={state.settings} />
-      <Panel>
-        <h2 className="mb-2 font-semibold">請求履歴</h2>
-        {invoices.length === 0 ? <p className="text-sm text-[var(--muted)]">発行済みの請求書はありません。</p> : null}
-        <ul className="space-y-2 text-sm">
-          {invoices.map((invoice) => (
-            <li key={invoice.id}>
-              <Link href={`/invoices/preview?invoices=${invoice.id}`} className="underline">
-                {invoice.invoiceNumber}
-              </Link>
-              <span className="text-[var(--muted)]">
-                　{formatDate(invoice.issuedOn)}　{formatYen(invoice.amountYen)}
-              </span>
-            </li>
-          ))}
-        </ul>
-      </Panel>
       <Panel>
         <h2 className="mb-2 font-semibold">元Excelのセル</h2>
         <details>

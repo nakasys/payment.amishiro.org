@@ -192,7 +192,6 @@ export function RecipientForm({ recipient, settings, isNew }: { recipient: Recip
         </div>
       </section>
 
-      <OverrideFields value={value} onChange={patch} />
 
       <div className="flex flex-wrap items-center gap-3">
         <button type="submit" disabled={pending} className="rounded-md bg-[var(--seal)] px-4 py-2 text-white disabled:opacity-60">
@@ -245,49 +244,5 @@ function Field({ label, children, className = "" }: { label: string; children: R
       <span className="mb-1 block text-[var(--muted)]">{label}</span>
       {children}
     </label>
-  );
-}
-
-function OverrideFields({ value, onChange }: { value: Recipient; onChange: (partial: Partial<Recipient>) => void }) {
-  const bank = value.bankOverride ?? {};
-  const contact = value.contactOverride ?? {};
-  const issuer = value.issuerOverride ?? {};
-  return (
-    <section className="rounded-xl border border-[var(--line)] bg-white p-4">
-      <h2 className="font-semibold">個別設定</h2>
-      <p className="mb-3 text-sm text-[var(--muted)]">空欄の項目は基本設定を使います。</p>
-      <div className="grid gap-3 md:grid-cols-2">
-        <Field label="個別の銀行名">
-          <input className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2" value={bank.bankName ?? ""} onChange={(event) => onChange({ bankOverride: { ...bank, bankName: event.target.value } })} />
-        </Field>
-        <Field label="支店">
-          <input className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2" value={bank.branchName ?? ""} onChange={(event) => onChange({ bankOverride: { ...bank, branchName: event.target.value } })} />
-        </Field>
-        <Field label="口座種別">
-          <input className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2" value={bank.accountType ?? ""} onChange={(event) => onChange({ bankOverride: { ...bank, accountType: event.target.value } })} />
-        </Field>
-        <Field label="口座番号">
-          <input className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2" value={bank.accountNumber ?? ""} onChange={(event) => onChange({ bankOverride: { ...bank, accountNumber: event.target.value } })} />
-        </Field>
-        <Field label="口座名義">
-          <input className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2" value={bank.accountHolder ?? ""} onChange={(event) => onChange({ bankOverride: { ...bank, accountHolder: event.target.value } })} />
-        </Field>
-        <Field label="口座名義カナ">
-          <input className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2" value={bank.accountHolderKana ?? ""} onChange={(event) => onChange({ bankOverride: { ...bank, accountHolderKana: event.target.value } })} />
-        </Field>
-        <Field label="個別の問い合わせ担当">
-          <input className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2" value={contact.name ?? ""} onChange={(event) => onChange({ contactOverride: { ...contact, name: event.target.value } })} />
-        </Field>
-        <Field label="個別の電話番号">
-          <input className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2" value={contact.phone ?? ""} onChange={(event) => onChange({ contactOverride: { ...contact, phone: event.target.value } })} />
-        </Field>
-        <Field label="個別の会長名">
-          <input className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2" value={issuer.chairmanName ?? ""} onChange={(event) => onChange({ issuerOverride: { ...issuer, chairmanName: event.target.value } })} />
-        </Field>
-        <Field label="個別の会計部長名">
-          <input className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2" value={issuer.treasurerName ?? ""} onChange={(event) => onChange({ issuerOverride: { ...issuer, treasurerName: event.target.value } })} />
-        </Field>
-      </div>
-    </section>
   );
 }
