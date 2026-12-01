@@ -2,11 +2,9 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { FLAG_LABELS, blockingReasons } from "@/lib/invoice-rules";
+import { blockingReasons } from "@/lib/invoice-rules";
 import { deleteRecipientAction, saveRecipientAction } from "@/server/actions";
-import type { Recipient, ReviewFlag, Settings } from "@/lib/types";
-
-const flagKeys = Object.keys(FLAG_LABELS) as ReviewFlag[];
+import type { Recipient, Settings } from "@/lib/types";
 
 export function RecipientForm({ recipient, settings, isNew }: { recipient: Recipient; settings: Settings; isNew?: boolean }) {
   const router = useRouter();
@@ -79,35 +77,15 @@ export function RecipientForm({ recipient, settings, isNew }: { recipient: Recip
         </Field>
       </section>
 
-      <section className="rounded-xl border border-[var(--line)] bg-white p-4">
-        <h2 className="mb-3 font-semibold">確認フラグ</h2>
-        <div className="flex flex-wrap gap-3">
-          {flagKeys.map((flag) => (
-            <label key={flag} className="flex items-center gap-2 text-sm">
-              <input
-                type="checkbox"
-                checked={value.reviewFlags.includes(flag)}
-                onChange={(event) => {
-                  const next = event.target.checked
-                    ? [...value.reviewFlags, flag]
-                    : value.reviewFlags.filter((item) => item !== flag);
-                  patch({ reviewFlags: next });
-                }}
-              />
-              {FLAG_LABELS[flag]}
-            </label>
+      {reasons.length ? (
+        <ul className="list-disc pl-5 text-sm text-[var(--seal)]">
+          {reasons.map((reason) => (
+            <li key={reason}>{reason}</li>
           ))}
-        </div>
-        {reasons.length ? (
-          <ul className="mt-3 list-disc pl-5 text-sm text-[var(--seal)]">
-            {reasons.map((reason) => (
-              <li key={reason}>{reason}</li>
-            ))}
-          </ul>
-        ) : (
-          <p className="mt-3 text-sm text-[#2f6b45]">この内容なら正式発行できます。</p>
-        )}
-      </section>
+        </ul>
+      ) : (
+        <p className="text-sm text-[#2f6b45]">この内容なら正式発行できます。</p>
+      )}
 
       <section className="rounded-xl border border-[var(--line)] bg-white p-4">
         <div className="mb-3 flex items-center justify-between">

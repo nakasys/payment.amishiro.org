@@ -36,7 +36,7 @@ export default async function DashboardPage() {
       </div>
       <Panel className="mt-4">
         <p className="text-sm">
-          金額未確定 {stats.unknownAmountCount} 件 / 確認フラグあり {stats.reviewCount} 件。未確認の請求先はプレビューのみで、正式発行はできません。
+          金額未確定 {stats.unknownAmountCount} 件。
         </p>
       </Panel>
     </div>
