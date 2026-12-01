@@ -67,7 +67,7 @@ export function RecipientForm({ recipient, settings, isNew }: { recipient: Recip
             <option value="suspended">停止</option>
           </select>
         </Field>
-        <Field label={`請求金額（${settings.fiscalYearLabel}）`}>
+        <Field label="請求金額">
           <input
             className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2"
             inputMode="numeric"

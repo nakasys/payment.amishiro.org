@@ -17,7 +17,7 @@ export default async function RecipientDetailPage({ params }: { params: Promise<
       <PageTitle title={recipient.name || "請求先"} description={recipient.buildingName || undefined} />
       <Panel>
         <p className="text-sm">
-          {state.settings.fiscalYearLabel}の請求額 {formatYen(year?.amountYen ?? null)}
+          請求額 {formatYen(year?.amountYen ?? null)}
         </p>
         <Link href={`/invoices/preview?ids=${recipient.id}`} className="mt-2 inline-block text-sm underline">
           請求書プレビュー
