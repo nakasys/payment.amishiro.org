@@ -211,12 +211,10 @@ export function LabelDocument({
                   padding: 8,
                 }}
               >
-                <Text>{postal ? `〒${postal}` : "〒（未登録）"}</Text>
-                {lines.length ? (
-                  lines.map((line) => <Text key={line}>{line}</Text>)
-                ) : (
-                  <Text>（住所未登録）</Text>
-                )}
+                {postal ? <Text>{`〒${postal}`}</Text> : null}
+                {lines.map((line) => (
+                  <Text key={line}>{line}</Text>
+                ))}
                 {card.department ? <Text>{card.department}</Text> : null}
                 <Text style={{ marginTop: 4 }}>
                   {[card.addressee, card.honorific].filter(Boolean).join("　")}
