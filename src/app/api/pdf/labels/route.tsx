@@ -37,6 +37,11 @@ export async function GET(request: NextRequest) {
   };
   const cards = state.recipients
     .filter((recipient) => (ids.length ? ids.includes(recipient.id) : recipient.status === "active"))
+    .sort((a, b) => {
+      const nameA = (a.name || a.addressee).trim() || "（名称未設定）";
+      const nameB = (b.name || b.addressee).trim() || "（名称未設定）";
+      return nameA.localeCompare(nameB, "ja", { numeric: true });
+    })
     .map(buildLabelCard);
   const buffer = await renderToBuffer(
     <LabelDocument cards={cards} settings={settings} startIndex={Math.max(0, Number(params.get("start")) || 0)} />,
