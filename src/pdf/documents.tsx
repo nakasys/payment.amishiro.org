@@ -209,6 +209,7 @@ export function LabelDocument({
                   width: mmToPt(settings.labelWidthMm),
                   height: mmToPt(settings.labelHeightMm),
                   padding: 8,
+                  justifyContent: "center",
                 }}
               >
                 {postal ? <Text>{`〒${postal}`}</Text> : null}
