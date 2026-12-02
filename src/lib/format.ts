@@ -60,3 +60,34 @@ export function splitAddressLines(address: string): string[] {
     .map((line) => line.trim())
     .filter(Boolean);
 }
+
+export function formatPostalCode(value: string): string {
+  const compact = value.normalize("NFKC").replace(/[\s\u3000]/g, "");
+  const match = compact.match(/^〒?(\d{3})-?(\d{4})$/);
+  return match ? `${match[1]}-${match[2]}` : "";
+}
+
+export function postalCodeInAddress(address: string): string {
+  const text = address.normalize("NFKC").replace(/\u3000/g, " ");
+  const match = text.match(/(?:〒\s*)?(\d{3})\s*[-ー－]\s*(\d{4})/);
+  return match ? `${match[1]}-${match[2]}` : "";
+}
+
+export function addressIncludesPostalCode(address: string): boolean {
+  return Boolean(postalCodeInAddress(address));
+}
+
+/** 住所に郵便番号が無く、郵便番号欄にあるときだけ先頭行として加える。 */
+export function addressWithPostalCode(address: string, postalCode: string): string {
+  const body = address.trim();
+  if (!body || addressIncludesPostalCode(address)) return address;
+  const formatted = formatPostalCode(postalCode);
+  if (!formatted) return address;
+  return `〒${formatted}\n${body}`;
+}
+
+export function recipientAddressWithPostal<T extends { address: string; postalCode: string }>(recipient: T): T {
+  const address = addressWithPostalCode(recipient.address, recipient.postalCode);
+  if (address === recipient.address) return recipient;
+  return { ...recipient, address };
+}

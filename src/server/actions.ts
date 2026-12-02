@@ -5,8 +5,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { assertCanAccess } from "@/lib/access";
 import { blankRecipient } from "@/lib/defaults";
+import { postalCodeInAddress } from "@/lib/format";
 import { parseBillingWorkbook } from "@/lib/excel/parse-workbook";
-import { blockingReasons, buildSnapshot, formatInvoiceNumber } from "@/lib/invoice-rules";
+import { blockingReasons, buildSnapshot, formatInvoiceNumber, resolvePeriod } from "@/lib/invoice-rules";
 import { getRepository } from "@/lib/store";
 import type {
   Invoice,
@@ -63,6 +64,8 @@ function sanitizeYears(years: YearAmount[]): YearAmount[] {
         lines,
         dueDate: optionalDate(String(year.dueDate ?? "")),
         dueText: year.dueText?.trim() || null,
+        periodStart: optionalDate(String(year.periodStart ?? "")),
+        periodEnd: optionalDate(String(year.periodEnd ?? "")),
         sourceSheet: String(year.sourceSheet ?? ""),
       };
     })
@@ -83,8 +86,8 @@ export async function saveRecipientAction(input: Recipient) {
     name: input.name.trim(),
     managementCompany: input.managementCompany.trim(),
     buildingName: input.buildingName.trim(),
-    postalCode: input.postalCode.trim(),
     address: input.address.trim(),
+    postalCode: postalCodeInAddress(input.address),
     addressee: input.addressee.trim(),
     honorific,
     department: input.department.trim(),
@@ -107,6 +110,10 @@ export async function saveRecipientAction(input: Recipient) {
     createdAt: existing?.createdAt ?? now,
     updatedAt: now,
   };
+  const period = resolvePeriod(recipient, state.settings);
+  if (period.periodStart && period.periodEnd && period.periodStart > period.periodEnd) {
+    return { ok: false as const, error: "対象期間の開始は終了より前にしてください" };
+  }
   if (!recipient.name && !recipient.addressee) {
     return { ok: false as const, error: "請求先名または宛名を入力してください" };
   }

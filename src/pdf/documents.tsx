@@ -1,5 +1,5 @@
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
-import { formatDate, formatYen, mmToPt } from "@/lib/format";
+import { formatDate, formatPostalCode, formatYen, mmToPt } from "@/lib/format";
 import { bankLines, invoiceLetter } from "@/lib/invoice-rules";
 import type { InvoiceViewModel, LabelCard, LabelSettings } from "@/lib/types";
 import { registerJapaneseFont } from "@/pdf/font";
@@ -162,6 +162,19 @@ export function InvoiceDocument({ models }: { models: InvoiceViewModel[] }) {
   );
 }
 
+function labelPostal(card: LabelCard): string {
+  return (
+    formatPostalCode(card.postalCode) ||
+    card.addressLines.map((line) => formatPostalCode(line)).find(Boolean) ||
+    ""
+  );
+}
+
+function labelAddressLines(card: LabelCard): string[] {
+  const code = labelPostal(card);
+  return card.addressLines.filter((line) => formatPostalCode(line) !== code || !code);
+}
+
 export function LabelDocument({
   cards,
   settings,
@@ -186,6 +199,8 @@ export function LabelDocument({
             if (!card) return null;
             const column = index % settings.columns;
             const row = Math.floor(index / settings.columns);
+            const postal = labelPostal(card);
+            const lines = labelAddressLines(card);
             return (
               <View
                 key={`${card.recipientId}-${index}`}
@@ -198,9 +213,9 @@ export function LabelDocument({
                   padding: 8,
                 }}
               >
-                <Text>{card.postalCode ? `〒${card.postalCode}` : "〒（未登録）"}</Text>
-                {card.addressLines.length ? (
-                  card.addressLines.map((line) => <Text key={line}>{line}</Text>)
+                <Text>{postal ? `〒${postal}` : "〒（未登録）"}</Text>
+                {lines.length ? (
+                  lines.map((line) => <Text key={line}>{line}</Text>)
                 ) : (
                   <Text>（住所未登録）</Text>
                 )}

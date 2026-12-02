@@ -45,6 +45,8 @@ export interface YearAmount {
   lines: YearLine[];
   dueDate: string | null;
   dueText: string | null;
+  periodStart: string | null;
+  periodEnd: string | null;
   sourceSheet: string;
 }
 

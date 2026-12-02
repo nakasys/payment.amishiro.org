@@ -1,9 +1,10 @@
 import { formatDate, formatYen } from "@/lib/format";
-import { bankLines } from "@/lib/invoice-rules";
+import { bankLines, invoiceLetter } from "@/lib/invoice-rules";
 import type { InvoiceViewModel } from "@/lib/types";
 
 export function InvoiceSheet({ model }: { model: InvoiceViewModel }) {
   const { snapshot } = model;
+  const letter = invoiceLetter();
   const addressee = [snapshot.addressee || snapshot.recipientName, snapshot.honorific]
     .filter(Boolean)
     .join("　");
@@ -12,25 +13,29 @@ export function InvoiceSheet({ model }: { model: InvoiceViewModel }) {
       {model.preview ? (
         <div className="watermark">{model.blocked ? "確認用" : "プレビュー"}</div>
       ) : null}
-      <div className="flex items-start justify-between gap-6">
-        <div className="w-16" />
-        <h1>請求書</h1>
-        <dl className="w-48 text-sm leading-6">
-          <div className="flex justify-between gap-3">
-            <dt>請求番号</dt>
-            <dd>{snapshot.invoiceNumber}</dd>
-          </div>
-          <div className="flex justify-between gap-3">
-            <dt>発行日</dt>
-            <dd>{formatDate(snapshot.issuedOn)}</dd>
-          </div>
-        </dl>
-      </div>
+      <dl className="ml-auto w-48 text-sm leading-6">
+        <div className="flex justify-between gap-3">
+          <dt>請求番号</dt>
+          <dd>{snapshot.invoiceNumber}</dd>
+        </div>
+        <div className="flex justify-between gap-3">
+          <dt>発行日</dt>
+          <dd>{formatDate(snapshot.issuedOn)}</dd>
+        </div>
+      </dl>
+      <h1 className="mt-6">請求書</h1>
 
       <p className="mt-8 text-xl font-semibold">{addressee}</p>
       {snapshot.buildingName ? (
-        <p className="mt-2 text-sm">対象マンション　{snapshot.buildingName}</p>
+        <p className="mt-2 text-sm">{snapshot.buildingName}</p>
       ) : null}
+
+      <div className="mt-6 text-sm leading-7">
+        {letter.lines.map((line) => (
+          <p key={line}>{line}</p>
+        ))}
+        <p className="text-right">{letter.closing}</p>
+      </div>
 
       <table className="mt-6 w-full border-collapse text-sm">
         <tbody>
@@ -76,7 +81,7 @@ export function InvoiceSheet({ model }: { model: InvoiceViewModel }) {
         </tbody>
       </table>
 
-      <section className="mt-6 text-sm leading-7">
+      <section className="mt-6 border-2 border-[#1c1915] px-4 py-3 text-sm leading-7">
         <h2 className="font-semibold">お振込先</h2>
         {bankLines(snapshot.bank).map((line) => (
           <p key={line}>{line}</p>
@@ -93,13 +98,13 @@ export function InvoiceSheet({ model }: { model: InvoiceViewModel }) {
         </section>
         <section className="text-right">
           <p className="text-base font-semibold">{snapshot.issuer.organizationName}</p>
-          <p>会長　{snapshot.issuer.chairmanName}</p>
-          <p>会計部長　{snapshot.issuer.treasurerName}</p>
           {snapshot.issuer.address ? (
-            <p className="mt-2 text-xs">
-              {snapshot.issuer.postalCode} {snapshot.issuer.address}
+            <p className="text-xs">
+              {[snapshot.issuer.postalCode, snapshot.issuer.address].filter(Boolean).join(" ")}
             </p>
           ) : null}
+          <p>会長　{snapshot.issuer.chairmanName}</p>
+          <p>会計部長　{snapshot.issuer.treasurerName}</p>
         </section>
       </footer>
       {model.blocked ? (

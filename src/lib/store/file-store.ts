@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs/promises";
 import path from "node:path";
 import { demoState, defaultLabelSettings } from "@/lib/defaults";
+import { recipientAddressWithPostal } from "@/lib/format";
 import { parseBillingWorkbook } from "@/lib/excel/parse-workbook";
 import type {
   AppState,
@@ -79,13 +80,25 @@ async function createInitialState(): Promise<AppState> {
 
 async function loadUnlocked(): Promise<AppState> {
   try {
-    return JSON.parse(await fs.readFile(storePath, "utf8")) as AppState;
+    const state = JSON.parse(await fs.readFile(storePath, "utf8")) as AppState;
+    return persistPostalAddresses(state);
   } catch (error) {
     if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
     const state = await createInitialState();
     await saveUnlocked(state);
     return state;
   }
+}
+
+async function persistPostalAddresses(state: AppState): Promise<AppState> {
+  let changed = false;
+  state.recipients = state.recipients.map((recipient) => {
+    const next = recipientAddressWithPostal(recipient);
+    if (next.address !== recipient.address) changed = true;
+    return next;
+  });
+  if (changed) await saveUnlocked(state);
+  return state;
 }
 
 async function saveUnlocked(state: AppState) {

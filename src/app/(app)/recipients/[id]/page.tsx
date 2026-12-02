@@ -8,8 +8,15 @@ import { getRepository } from "@/lib/store";
 export default async function RecipientDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const state = await (await getRepository()).getState();
-  const recipient = state.recipients.find((item) => item.id === id);
-  if (!recipient) notFound();
+  const found = state.recipients.find((item) => item.id === id);
+  if (!found) notFound();
+  const recipient = {
+    ...found,
+    notes: found.notes
+      .split("\n")
+      .filter((line) => line !== "同一の物件名が複数シートにあります。前期・後期、または二重請求の可能性があります。")
+      .join("\n"),
+  };
   const reasons = blockingReasons(recipient, state.settings);
   return (
     <div className="space-y-6">

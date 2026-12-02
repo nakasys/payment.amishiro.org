@@ -6,6 +6,7 @@ import type {
   Recipient,
   Settings,
 } from "@/lib/types";
+import { recipientAddressWithPostal } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 
 function asSettings(row: Record<string, unknown>): Settings {
@@ -177,10 +178,24 @@ export const supabaseRepository = {
     if (!settings.data || !labels.data) {
       throw new Error("基本設定が未作成です。マイグレーション後に初期行を投入してください。");
     }
+    const loaded = (recipients.data ?? []).map((row) => asRecipient(row));
+    const normalized = loaded.map((recipient) => recipientAddressWithPostal(recipient));
+    const dirty = normalized.filter((recipient, index) => recipient.address !== loaded[index].address);
+    if (dirty.length) {
+      const updatedAt = new Date().toISOString();
+      for (const recipient of dirty) {
+        await must(
+          await supabase
+            .from("recipients")
+            .update({ address: recipient.address, updated_at: updatedAt })
+            .eq("id", recipient.id),
+        );
+      }
+    }
     return {
       settings: asSettings(settings.data),
       labelSettings: asLabel(labels.data),
-      recipients: (recipients.data ?? []).map((row) => asRecipient(row)),
+      recipients: normalized,
       invoices: (invoices.data ?? []).map((row) => ({
         id: String(row.id),
         recipientId: String(row.recipient_id),

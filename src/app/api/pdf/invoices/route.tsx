@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
   }
 
   const buffer = await renderToBuffer(<InvoiceDocument models={models} />);
-  const filename = invoiceIds.length ? "町会費請求書.pdf" : "町会費請求書_プレビュー.pdf";
+  const filename = "町会費請求書.pdf";
   return new NextResponse(new Uint8Array(buffer), {
     headers: {
       "Content-Type": "application/pdf",

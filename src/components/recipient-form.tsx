@@ -2,9 +2,10 @@
 
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { formatDate } from "@/lib/format";
 import { blockingReasons } from "@/lib/invoice-rules";
 import { deleteRecipientAction, saveRecipientAction } from "@/server/actions";
-import type { Recipient, Settings } from "@/lib/types";
+import type { Recipient, Settings, YearAmount } from "@/lib/types";
 
 export function RecipientForm({ recipient, settings, isNew }: { recipient: Recipient; settings: Settings; isNew?: boolean }) {
   const router = useRouter();
@@ -58,9 +59,6 @@ export function RecipientForm({ recipient, settings, isNew }: { recipient: Recip
         <Field label="担当部署">
           <input className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2" value={value.department} onChange={(event) => patch({ department: event.target.value })} />
         </Field>
-        <Field label="郵便番号">
-          <input className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2" value={value.postalCode} onChange={(event) => patch({ postalCode: event.target.value })} />
-        </Field>
         <Field label="請求対象">
           <select className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2" value={value.status} onChange={(event) => patch({ status: event.target.value as Recipient["status"] })}>
             <option value="active">請求対象</option>
@@ -76,6 +74,25 @@ export function RecipientForm({ recipient, settings, isNew }: { recipient: Recip
             onChange={(event) => setCurrentAmount(event.target.value)}
           />
         </Field>
+        <Field label="対象期間の開始">
+          <input
+            type="date"
+            className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2"
+            value={currentYear?.periodStart ?? ""}
+            onChange={(event) => patchYear({ periodStart: event.target.value || null })}
+          />
+        </Field>
+        <Field label="対象期間の終了">
+          <input
+            type="date"
+            className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2"
+            value={currentYear?.periodEnd ?? ""}
+            onChange={(event) => patchYear({ periodEnd: event.target.value || null })}
+          />
+        </Field>
+        <p className="text-xs text-[var(--muted)] md:col-span-2">
+          空欄のときは基本設定の{formatDate(settings.periodStart)}〜{formatDate(settings.periodEnd)}を請求書に出します。
+        </p>
         <Field label="送付先住所" className="md:col-span-2">
           <textarea className="min-h-20 w-full rounded-md border border-[var(--line)] bg-white px-3 py-2" value={value.address} onChange={(event) => patch({ address: event.target.value })} />
         </Field>
@@ -127,22 +144,28 @@ export function RecipientForm({ recipient, settings, isNew }: { recipient: Recip
     </form>
   );
 
-  function setCurrentAmount(raw: string) {
-    const amountYen = raw === "" ? null : Number(raw);
-    const nextYear = {
+  function patchYear(partial: Partial<YearAmount>) {
+    const nextYear: YearAmount = {
       fiscalYear: settings.fiscalYear,
       label: settings.fiscalYearLabel,
-      amountYen,
+      amountYen: currentYear?.amountYen ?? null,
       description: currentYear?.description ?? "",
       lines: currentYear?.lines ?? [],
       dueDate: null,
       dueText: null,
+      periodStart: currentYear?.periodStart ?? null,
+      periodEnd: currentYear?.periodEnd ?? null,
       sourceSheet: currentYear?.sourceSheet ?? "",
+      ...partial,
     };
     const yearAmounts = currentYear
       ? value.yearAmounts.map((year) => (year.fiscalYear === settings.fiscalYear ? { ...year, ...nextYear } : year))
       : [...value.yearAmounts, nextYear];
     patch({ yearAmounts });
+  }
+
+  function setCurrentAmount(raw: string) {
+    patchYear({ amountYen: raw === "" ? null : Number(raw) });
   }
 }
 

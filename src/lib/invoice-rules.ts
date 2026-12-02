@@ -8,49 +8,44 @@ import type {
   Recipient,
   Settings,
 } from "@/lib/types";
-import { splitAddressLines } from "@/lib/format";
-
-function pick(override: string | undefined, fallback: string): string {
-  const value = override?.trim();
-  return value ? value : fallback;
-}
-
-export function compareBySourceSheet<T extends { sourceSheet: string; name: string }>(a: T, b: T) {
-  return a.sourceSheet.localeCompare(b.sourceSheet, "ja", { numeric: true }) || a.name.localeCompare(b.name, "ja");
-}
+import {
+  addressIncludesPostalCode,
+  addressWithPostalCode,
+  formatPostalCode,
+  postalCodeInAddress,
+  splitAddressLines,
+} from "@/lib/format";
 
 export function yearAmountFor(recipient: Recipient, fiscalYear: number) {
   return recipient.yearAmounts.find((year) => year.fiscalYear === fiscalYear) ?? null;
 }
 
-export function resolveBank(recipient: Recipient, settings: Settings): BankAccount {
-  const override = recipient.bankOverride ?? {};
+export function resolvePeriod(recipient: Recipient, settings: Settings): { periodStart: string; periodEnd: string } {
+  const year = yearAmountFor(recipient, settings.fiscalYear);
   return {
-    bankName: pick(override.bankName, settings.bank.bankName),
-    branchName: pick(override.branchName, settings.bank.branchName),
-    accountType: pick(override.accountType, settings.bank.accountType),
-    accountNumber: pick(override.accountNumber, settings.bank.accountNumber),
-    accountHolder: pick(override.accountHolder, settings.bank.accountHolder),
-    accountHolderKana: pick(override.accountHolderKana, settings.bank.accountHolderKana),
+    periodStart: year?.periodStart || settings.periodStart,
+    periodEnd: year?.periodEnd || settings.periodEnd,
   };
 }
 
-export function resolveIssuer(recipient: Recipient, settings: Settings): IssuerInfo {
-  const override = recipient.issuerOverride ?? {};
+export function resolveBank(_recipient: Recipient, settings: Settings): BankAccount {
+  return settings.bank;
+}
+
+export function resolveIssuer(_recipient: Recipient, settings: Settings): IssuerInfo {
   return {
-    organizationName: pick(override.organizationName, settings.organizationName),
-    chairmanName: pick(override.chairmanName, settings.chairmanName),
-    treasurerName: pick(override.treasurerName, settings.treasurerName),
-    postalCode: pick(override.postalCode, settings.postalCode),
-    address: pick(override.address, settings.address),
+    organizationName: settings.organizationName,
+    chairmanName: settings.chairmanName,
+    treasurerName: settings.treasurerName,
+    postalCode: settings.postalCode,
+    address: settings.address,
   };
 }
 
-export function resolveContact(recipient: Recipient, settings: Settings): ContactInfo {
-  const override = recipient.contactOverride ?? {};
+export function resolveContact(_recipient: Recipient, settings: Settings): ContactInfo {
   return {
-    name: pick(override.name, settings.contactName),
-    phone: pick(override.phone, settings.phone),
+    name: settings.contactName,
+    phone: settings.phone,
   };
 }
 
@@ -64,16 +59,15 @@ export function blockingReasons(recipient: Recipient, settings: Settings): strin
   const reasons: string[] = [];
   if (recipient.status !== "active") reasons.push("請求対象外です");
   const year = yearAmountFor(recipient, settings.fiscalYear);
-  if (!year || year.amountYen == null) {
-    reasons.push(`${settings.fiscalYearLabel}の請求金額が未確定です`);
-  } else if (year.lines.length > 0) {
+  if (year && year.amountYen != null && year.lines.length > 0) {
     const sum = year.lines.reduce((total, line) => total + line.amountYen, 0);
     if (sum !== year.amountYen) reasons.push("明細の合計と請求金額が一致しません");
   }
   if (!recipient.name.trim() && !recipient.addressee.trim()) reasons.push("請求先名が未入力です");
   if (
     recipient.address.trim() &&
-    !recipient.postalCode.trim() &&
+    !formatPostalCode(recipient.postalCode) &&
+    !addressIncludesPostalCode(recipient.address) &&
     !/手渡し|持参/.test(recipient.address)
   ) {
     reasons.push("郵便番号が未確定です");
@@ -82,17 +76,12 @@ export function blockingReasons(recipient: Recipient, settings: Settings): strin
   if (!bank.bankName || !bank.branchName || !bank.accountType || !bank.accountNumber) {
     reasons.push("振込先（銀行・支店・種別・口座番号）が未確定です");
   }
-  if (!bank.accountHolder && !bank.accountHolderKana) reasons.push("口座名義が未確定です");
   const issuer = resolveIssuer(recipient, settings);
   const contact = resolveContact(recipient, settings);
   if (!issuer.organizationName || !issuer.chairmanName || !issuer.treasurerName) {
     reasons.push("発行者情報が未設定です");
   }
   if (!contact.name || !contact.phone) reasons.push("問い合わせ先が未設定です");
-  if (recipient.reviewFlags.includes("withdrawn")) reasons.push("脱会としてマークされています");
-  if (recipient.reviewFlags.includes("old_year") && (!year || year.amountYen == null)) {
-    reasons.push("旧年度の情報のみで、今年度の金額がありません");
-  }
   return reasons;
 }
 
@@ -117,8 +106,7 @@ export function buildSnapshot(
     buildingName: recipient.buildingName,
     addressee: recipient.addressee || recipient.name,
     subject: settings.subject,
-    periodStart: settings.periodStart,
-    periodEnd: settings.periodEnd,
+    ...resolvePeriod(recipient, settings),
     fiscalYearLabel: settings.fiscalYearLabel,
     lines:
       lines.length > 0
@@ -149,7 +137,6 @@ export function buildPreviewModel(
   };
 }
 
-
 export function invoiceLetter(): { lines: string[]; closing: string } {
   return {
     lines: [
@@ -165,22 +152,25 @@ export function bankLines(bank: BankAccount): string[] {
   return [
     [bank.bankName, bank.branchName].filter(Boolean).join("　") || "銀行名未確定",
     [bank.accountType, bank.accountNumber].filter(Boolean).join("　") || "口座番号未確定",
-    holder ? `口座名義　${holder}` : "口座名義　要確認",
-  ];
+    holder ? `口座名義　${holder}` : "",
+  ].filter(Boolean);
 }
 
 export function buildLabelCard(recipient: Recipient): LabelCard {
+  const address = addressWithPostalCode(recipient.address, recipient.postalCode);
   const missing: string[] = [];
-  if (!recipient.postalCode) missing.push("郵便番号");
-  if (!recipient.address) missing.push("住所");
+  if (!formatPostalCode(recipient.postalCode) && !addressIncludesPostalCode(address)) {
+    missing.push("郵便番号");
+  }
+  if (!address.trim()) missing.push("住所");
   if (!recipient.addressee && !recipient.name) missing.push("宛名");
   const addressee = recipient.addressee || recipient.name;
   const honorific =
     recipient.honorific && !addressee.endsWith(recipient.honorific) ? recipient.honorific : "";
   return {
     recipientId: recipient.id,
-    postalCode: recipient.postalCode,
-    addressLines: splitAddressLines(recipient.address),
+    postalCode: postalCodeInAddress(address) || formatPostalCode(recipient.postalCode) || recipient.postalCode,
+    addressLines: splitAddressLines(address),
     addressee,
     honorific,
     department: recipient.department,

@@ -1,11 +1,9 @@
 import Link from "next/link";
+import { LogoutButton } from "@/components/logout-button";
 
 const links = [
-  ["ダッシュボード", "/dashboard"],
   ["請求先", "/recipients"],
-  ["請求書発行", "/invoices"],
   ["宛名ラベル", "/labels"],
-  ["Excel取込", "/import"],
   ["基本設定", "/settings"],
 ];
 
@@ -28,6 +26,9 @@ export function Shell({ demo, children }: { demo: boolean; children: React.React
               {label}
             </Link>
           ))}
+          <div className="mt-2 border-t border-white/10 pt-2 md:mt-4">
+            <LogoutButton />
+          </div>
         </nav>
       </aside>
       <div>

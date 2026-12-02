@@ -11,8 +11,7 @@ export default function LoginPage() {
 
   return (
     <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-6">
-      <p className="text-sm tracking-[0.16em] text-[var(--seal)]">麻布十番網代会</p>
-      <h1 className="mt-2 text-2xl font-semibold">町会費請求管理</h1>
+      <h1 className="text-2xl font-semibold">ログイン</h1>
       <form
         className="mt-6 space-y-3"
         onSubmit={async (event) => {

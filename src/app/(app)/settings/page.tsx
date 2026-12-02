@@ -1,13 +1,15 @@
+import { SaveButton } from "@/components/save-button";
 import { PageTitle } from "@/components/shell";
 import { getRepository } from "@/lib/store";
 import { saveSettingsAction } from "@/server/actions";
 
-export default async function SettingsPage() {
+export default async function SettingsPage({ searchParams }: { searchParams: Promise<{ saved?: string }> }) {
+  const saved = (await searchParams).saved === "1";
   const settings = (await (await getRepository()).getState()).settings;
   const bank = settings.bank;
   return (
     <div>
-      <PageTitle title="基本設定" description="空欄の項目は請求書に確定情報として出しません。発行済み請求書の内容は変わりません。" />
+      <PageTitle title="基本設定" description="請求書に載せる共通の情報です。空欄の項目は確定情報として出しません。" />
       <form action={saveSettingsAction} className="grid max-w-3xl gap-3 rounded-xl border border-[var(--line)] bg-white p-4 md:grid-cols-2">
         <Field name="organizationName" label="団体名" defaultValue={settings.organizationName} />
         <Field name="chairmanName" label="会長" defaultValue={settings.chairmanName} />
@@ -34,7 +36,10 @@ export default async function SettingsPage() {
           確認メモ
           <textarea name="reviewNotes" defaultValue={settings.reviewNotes} className="mt-1 min-h-36 w-full rounded-md border border-[var(--line)] px-3 py-2" />
         </label>
-        <button className="rounded-md bg-[var(--seal)] px-4 py-2 text-white md:col-span-2 md:w-fit">保存する</button>
+        <div className="flex flex-wrap items-center gap-3 md:col-span-2">
+          <SaveButton />
+          {saved ? <p className="text-sm text-[#2f6b45]">保存しました</p> : null}
+        </div>
       </form>
     </div>
   );

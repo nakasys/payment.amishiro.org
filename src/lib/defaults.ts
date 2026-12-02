@@ -82,6 +82,8 @@ export function blankRecipient(): Recipient {
         lines: [],
         dueDate: null,
         dueText: null,
+        periodStart: null,
+        periodEnd: null,
         sourceSheet: "",
       },
     ],
@@ -116,6 +118,8 @@ export function demoState(): AppState {
       lines: [{ label: "サンプルマンション", amountYen: 12000 }],
       dueDate: null,
       dueText: null,
+      periodStart: null,
+      periodEnd: null,
       sourceSheet: "",
     },
   ];
@@ -136,6 +140,8 @@ export function demoState(): AppState {
       lines: [{ label: "住所未確認マンション", amountYen: 8000 }],
       dueDate: null,
       dueText: null,
+      periodStart: null,
+      periodEnd: null,
       sourceSheet: "",
     },
   ];

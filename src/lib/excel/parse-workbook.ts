@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import ExcelJS from "exceljs";
 import { defaultSettings } from "@/lib/defaults";
-import { normalizeName, parseJapaneseDate, parseYen } from "@/lib/format";
+import { addressWithPostalCode, normalizeName, parseJapaneseDate, parseYen } from "@/lib/format";
 import type { Recipient, ReviewFlag, Settings, YearLine } from "@/lib/types";
 
 interface RawCell {
@@ -187,6 +187,19 @@ function sheetTitle(name: string): string {
   return name.replace(/^[\d.\-]+/, "").trim();
 }
 
+function halfYearPeriod(lines: YearLine[]): "前期" | "後期" | null {
+  const periods = [
+    ...new Set(lines.map((line) => line.note).filter((note): note is "前期" | "後期" => note === "前期" || note === "後期")),
+  ];
+  return periods.length === 1 ? periods[0] : null;
+}
+
+function withHalfYear(value: string, period: "前期" | "後期"): string {
+  const trimmed = value.trim();
+  if (!trimmed || trimmed.includes(period)) return value;
+  return `${trimmed}（${period}）`;
+}
+
 function isAddressLine(line: string): boolean {
   const compact = line.replace(/[\s\u3000]/g, "");
   if (/^〒?\d{3}-?\d{4}$/.test(compact)) return false;
@@ -299,11 +312,20 @@ function applyLabels(recipients: Recipient[], blocks: LabelBlock[]) {
   }
 }
 
+function halfYearMark(value: string): "" | "前期" | "後期" {
+  const first = value.includes("前期");
+  const second = value.includes("後期");
+  if (first && !second) return "前期";
+  if (second && !first) return "後期";
+  return "";
+}
+
 function findDuplicates(recipients: Recipient[]) {
   const groups = new Map<string, Recipient[]>();
   for (const recipient of recipients) {
-    const key = normalizeName(recipient.buildingName);
-    if (key.length < 3) continue;
+    const building = normalizeName(recipient.buildingName);
+    if (building.length < 3) continue;
+    const key = `${building}\u0000${halfYearMark(`${recipient.name}\n${recipient.addressee}`)}`;
     groups.set(key, [...(groups.get(key) ?? []), recipient]);
   }
   for (const group of groups.values()) {
@@ -312,7 +334,7 @@ function findDuplicates(recipients: Recipient[]) {
       recipient.reviewFlags.push("duplicate_candidate", "needs_review");
       recipient.notes = [
         recipient.notes,
-        "同一の物件名が複数シートにあります。前期・後期、または二重請求の可能性があります。",
+        "同一の物件名が複数シートにあります。二重請求の可能性があります。",
       ]
         .filter(Boolean)
         .join("\n");
@@ -472,6 +494,12 @@ function parseInvoiceSheet(
     notes.push(`明細合計 ${lineSum.toLocaleString("ja-JP")} 円とご請求金額 ${statedAmount.toLocaleString("ja-JP")} 円が一致しません。`);
   }
 
+  const period = halfYearPeriod(lines);
+  if (period) {
+    for (const line of lines) line.label = withHalfYear(line.label, period);
+  }
+  const displayName = period ? withHalfYear(name, period) : name;
+
   const buildingName =
     lines
       .map((line) => line.label.split(/[：:]/)[0]?.trim() ?? "")
@@ -499,12 +527,12 @@ function parseInvoiceSheet(
   const description = lines.map((line) => line.label).join("\n");
   const recipient: Recipient = {
     id: randomUUID(),
-    name,
+    name: displayName,
     managementCompany,
     buildingName,
     postalCode: inlineAddress.postalCode || loosePostal,
     address: inlineAddress.address || looseAddress.join("\n"),
-    addressee: name,
+    addressee: displayName,
     honorific,
     department,
     description,
@@ -523,6 +551,8 @@ function parseInvoiceSheet(
         lines,
         dueDate,
         dueText,
+        periodStart: null,
+        periodEnd: null,
         sourceSheet: sheetName,
       },
     ],
@@ -629,6 +659,7 @@ export async function parseBillingWorkbook(buffer: Buffer, fileName: string): Pr
   }
   findDuplicates(recipients);
   for (const recipient of recipients) {
+    recipient.address = addressWithPostalCode(recipient.address, recipient.postalCode);
     if (!recipient.address.trim()) recipient.reviewFlags.push("unknown_address");
     else if (!recipient.postalCode.trim() && !/手渡し|持参/.test(recipient.address)) {
       recipient.reviewFlags.push("unknown_postal_code");
