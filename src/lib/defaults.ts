@@ -59,13 +59,11 @@ export function blankRecipient(): Recipient {
   return {
     id: randomUUID(),
     name: "",
-    managementCompany: "",
     buildingName: "",
     postalCode: "",
     address: "",
     addressee: "",
     honorific: "御中",
-    department: "",
     description: "",
     notes: "",
     sourceSheet: "",
@@ -103,10 +101,8 @@ export function demoState(): AppState {
   ready.addressee = "サンプル管理組合";
   ready.honorific = "御中";
   ready.buildingName = "サンプルマンション";
-  ready.managementCompany = "サンプル管理株式会社";
   ready.postalCode = "106-0045";
   ready.address = "東京都港区麻布十番1-2-3 サンプルビル";
-  ready.department = "管理担当";
   ready.description = "サンプルマンション";
   ready.notes = "画面とPDFの確認用です。実在の請求先ではありません。";
   ready.yearAmounts = [

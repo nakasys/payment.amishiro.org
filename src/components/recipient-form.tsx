@@ -40,9 +40,6 @@ export function RecipientForm({ recipient, settings, isNew }: { recipient: Recip
         <Field label="請求先名">
           <input className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2" value={value.name} onChange={(event) => patch({ name: event.target.value })} />
         </Field>
-        <Field label="管理会社">
-          <input className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2" value={value.managementCompany} onChange={(event) => patch({ managementCompany: event.target.value })} />
-        </Field>
         <Field label="対象物件">
           <input className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2" value={value.buildingName} onChange={(event) => patch({ buildingName: event.target.value })} />
         </Field>
@@ -55,9 +52,6 @@ export function RecipientForm({ recipient, settings, isNew }: { recipient: Recip
             <option value="様">様</option>
             <option value="">なし</option>
           </select>
-        </Field>
-        <Field label="担当部署">
-          <input className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2" value={value.department} onChange={(event) => patch({ department: event.target.value })} />
         </Field>
         <Field label="請求対象">
           <select className="w-full rounded-md border border-[var(--line)] bg-white px-3 py-2" value={value.status} onChange={(event) => patch({ status: event.target.value as Recipient["status"] })}>

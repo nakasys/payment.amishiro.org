@@ -251,10 +251,8 @@ function scoreBlock(recipient: Recipient, block: LabelBlock): number {
   let score = 0;
   const building = normalizeName(recipient.buildingName);
   const addressee = normalizeName(recipient.addressee || recipient.name);
-  const company = normalizeName(recipient.managementCompany);
   if (building.length >= 3 && raw.includes(building)) score += 80;
   if (addressee.length >= 3 && raw.includes(addressee)) score += 40;
-  if (company.length >= 3 && raw.includes(company)) score += 12;
   for (const part of recipient.buildingName.split(/[、,]/)) {
     const token = normalizeName(part.split(/[：:]/)[0] ?? "");
     if (token.length >= 4 && raw.includes(token)) score += 20;
@@ -298,10 +296,6 @@ function applyLabels(recipients: Recipient[], blocks: LabelBlock[]) {
     const block = strong[0].block;
     if (!recipient.postalCode) recipient.postalCode = block.postalCode;
     if (!recipient.address) recipient.address = block.address;
-    const department = block.nameLines.filter((line) => /担当|係|課|部|様|御中/.test(line));
-    if (!recipient.department && department.length > 1) {
-      recipient.department = department.slice(1).join(" ").replace(/御中|様/g, "").trim();
-    }
     if (block.notes.length) {
       recipient.notes = [recipient.notes, ...block.notes.map((note) => `ラベル備考: ${note}`)]
         .filter(Boolean)
@@ -379,13 +373,6 @@ function parseInvoiceSheet(
     .sort((a, b) => a.row - b.row)[0];
   const { name, honorific } = splitHonorific(addresseeCell?.value ?? sheetTitle(sheetName));
   const inlineAddress = addresseeCell ? addressAbove(items, addresseeCell.row) : { postalCode: "", address: "" };
-  const following = addresseeCell
-    ? items.find((item) => item.col === "C" && item.row === addresseeCell.row + 1)
-    : undefined;
-  const department =
-    following && !following.value.startsWith("拝啓") && !following.value.includes("町会費")
-      ? splitHonorific(following.value).name
-      : "";
 
   const amountRow = items.find((item) => item.col === "C" && item.value.includes("ご請求金額"));
   const statedAmount = parseYen(amountRow ? cells.get(`E${amountRow.row}`) : undefined);
@@ -509,32 +496,16 @@ function parseInvoiceSheet(
       .map((label) => label.split(/[：:]/)[0]?.replace(/様$/, "").trim() ?? "")
       .filter(Boolean)
       .join("、");
-  const title = sheetTitle(sheetName);
-  const titleNorm = normalizeName(title);
-  const buildingNorm = normalizeName(buildingName);
-  const addresseeNorm = normalizeName(name);
-  let managementCompany = "";
-  if (/株式会社|㈱|（株）|\(株\)/.test(name)) managementCompany = name;
-  else if (
-    titleNorm &&
-    !buildingNorm.includes(titleNorm) &&
-    !addresseeNorm.includes(titleNorm) &&
-    !(buildingNorm && titleNorm.includes(buildingNorm))
-  ) {
-    managementCompany = title;
-  }
 
   const description = lines.map((line) => line.label).join("\n");
   const recipient: Recipient = {
     id: randomUUID(),
     name: displayName,
-    managementCompany,
     buildingName,
     postalCode: inlineAddress.postalCode || loosePostal,
     address: inlineAddress.address || looseAddress.join("\n"),
     addressee: displayName,
     honorific,
-    department,
     description,
     notes: notes.join("\n"),
     sourceSheet: sheetName,

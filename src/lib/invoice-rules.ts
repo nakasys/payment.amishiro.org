@@ -193,7 +193,6 @@ export function buildLabelCard(recipient: Recipient): LabelCard {
     addressLines: splitAddressLines(address),
     addressee,
     honorific,
-    department: recipient.department,
     missing,
   };
 }

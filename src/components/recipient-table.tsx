@@ -10,7 +10,6 @@ export interface RecipientListRow {
   id: string;
   name: string;
   buildingName: string;
-  managementCompany: string;
   amount: number | null;
   status: "active" | "suspended";
   reasons: string[];
@@ -119,9 +118,6 @@ export function RecipientTable({ rows }: { rows: RecipientListRow[] }) {
                   <Link href={`/recipients/${row.id}`} className="font-medium text-inherit underline-offset-2 hover:underline">
                     {row.name || "（名称未設定）"}
                   </Link>
-                  {row.managementCompany ? (
-                    <p className={`text-xs ${inactive ? "text-[#b0a89f]" : "text-[var(--muted)]"}`}>{row.managementCompany}</p>
-                  ) : null}
                 </td>
                 <td className="px-3 py-3">{row.buildingName}</td>
                 <td className="px-3 py-3">{formatYen(row.amount)}</td>

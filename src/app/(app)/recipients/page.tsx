@@ -17,7 +17,6 @@ export default async function RecipientsPage() {
         id: recipient.id,
         name: recipient.name || recipient.addressee,
         buildingName: recipient.buildingName,
-        managementCompany: recipient.managementCompany,
         amount: yearAmountFor(recipient, state.settings.fiscalYear)?.amountYen ?? null,
         status: recipient.status,
         reasons: blockingReasons(recipient, state.settings),

@@ -216,7 +216,6 @@ export function LabelDocument({
                 {lines.map((line) => (
                   <Text key={line}>{line}</Text>
                 ))}
-                {card.department ? <Text>{card.department}</Text> : null}
                 <Text style={{ marginTop: 4 }}>
                   {[card.addressee, card.honorific].filter(Boolean).join("　")}
                 </Text>

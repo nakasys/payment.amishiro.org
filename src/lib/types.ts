@@ -53,13 +53,11 @@ export interface YearAmount {
 export interface Recipient {
   id: string;
   name: string;
-  managementCompany: string;
   buildingName: string;
   postalCode: string;
   address: string;
   addressee: string;
   honorific: "" | "御中" | "様";
-  department: string;
   description: string;
   notes: string;
   sourceSheet: string;
@@ -182,6 +180,5 @@ export interface LabelCard {
   addressLines: string[];
   addressee: string;
   honorific: string;
-  department: string;
   missing: string[];
 }
