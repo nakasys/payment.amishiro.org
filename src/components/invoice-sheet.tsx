@@ -1,13 +1,11 @@
 import { formatDate, formatYen } from "@/lib/format";
-import { bankLines, invoiceLetter } from "@/lib/invoice-rules";
+import { bankLines, invoiceHeading, invoiceLetter } from "@/lib/invoice-rules";
 import type { InvoiceViewModel } from "@/lib/types";
 
 export function InvoiceSheet({ model }: { model: InvoiceViewModel }) {
   const { snapshot } = model;
   const letter = invoiceLetter();
-  const addressee = [snapshot.addressee || snapshot.recipientName, snapshot.honorific]
-    .filter(Boolean)
-    .join("　");
+  const heading = invoiceHeading(snapshot);
   return (
     <article className="sheet">
       {model.preview ? (
@@ -25,10 +23,8 @@ export function InvoiceSheet({ model }: { model: InvoiceViewModel }) {
       </dl>
       <h1 className="mt-6">請求書</h1>
 
-      <p className="mt-8 text-xl font-semibold">{addressee}</p>
-      {snapshot.buildingName ? (
-        <p className="mt-2 text-sm">{snapshot.buildingName}</p>
-      ) : null}
+      <p className="mt-8 text-xl font-semibold">{heading.name}</p>
+      {heading.addressee ? <p className="mt-2 text-sm">{heading.addressee}</p> : null}
 
       <div className="mt-6 text-sm leading-7">
         {letter.lines.map((line) => (

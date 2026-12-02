@@ -1,6 +1,6 @@
 import { Document, Page, StyleSheet, Text, View } from "@react-pdf/renderer";
 import { formatDate, formatPostalCode, formatYen, mmToPt } from "@/lib/format";
-import { bankLines, invoiceLetter } from "@/lib/invoice-rules";
+import { bankLines, invoiceHeading, invoiceLetter } from "@/lib/invoice-rules";
 import type { InvoiceViewModel, LabelCard, LabelSettings } from "@/lib/types";
 import { registerJapaneseFont } from "@/pdf/font";
 
@@ -19,7 +19,7 @@ const styles = StyleSheet.create({
   meta: { width: 150, marginLeft: "auto", fontSize: 9, lineHeight: 1.6 },
   metaRow: { flexDirection: "row", justifyContent: "space-between" },
   addressee: { marginTop: 28, fontSize: 16 },
-  building: { marginTop: 6, fontSize: 10 },
+  addresseeSub: { marginTop: 6, fontSize: 10 },
   letter: { marginTop: 16, fontFamily: "IPAexMincho", fontSize: 10, lineHeight: 1.7 },
   closing: { fontFamily: "IPAexMincho", textAlign: "right" },
   table: { marginTop: 16, borderTopWidth: 1, borderBottomWidth: 1, borderColor: "#1c1915" },
@@ -72,9 +72,7 @@ export function InvoiceDocument({ models }: { models: InvoiceViewModel[] }) {
       {models.map((model, index) => {
         const snapshot = model.snapshot;
         const letter = invoiceLetter();
-        const addressee = [snapshot.addressee || snapshot.recipientName, snapshot.honorific]
-          .filter(Boolean)
-          .join("　");
+        const heading = invoiceHeading(snapshot);
         return (
           <Page key={`${snapshot.invoiceNumber}-${index}`} size="A4" style={styles.page}>
             {model.preview ? (
@@ -91,8 +89,8 @@ export function InvoiceDocument({ models }: { models: InvoiceViewModel[] }) {
               </View>
             </View>
             <Text style={styles.title}>請求書</Text>
-            <Text style={styles.addressee}>{addressee}</Text>
-            {snapshot.buildingName ? <Text style={styles.building}>{snapshot.buildingName}</Text> : null}
+            <Text style={styles.addressee}>{heading.name}</Text>
+            {heading.addressee ? <Text style={styles.addresseeSub}>{heading.addressee}</Text> : null}
             <View style={styles.letter}>
               {letter.lines.map((line) => (
                 <Text key={line}>{line}</Text>

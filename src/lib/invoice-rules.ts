@@ -85,6 +85,26 @@ export function blockingReasons(recipient: Recipient, settings: Settings): strin
   return reasons;
 }
 
+function sameParty(left: string, right: string) {
+  return left.replace(/[\s\u3000]/g, "") === right.replace(/[\s\u3000]/g, "");
+}
+
+export function invoiceHeading(snapshot: Pick<InvoiceSnapshot, "recipientName" | "addressee" | "honorific">): {
+  name: string;
+  addressee: string;
+} {
+  const recipientName = snapshot.recipientName.trim();
+  const addressee = (snapshot.addressee || recipientName).trim();
+  const honorific = snapshot.honorific.trim();
+  const withHonorific = (value: string) =>
+    value && honorific && !value.endsWith(honorific) ? `${value}　${honorific}` : value;
+
+  if (!recipientName || sameParty(recipientName, addressee)) {
+    return { name: withHonorific(recipientName || addressee), addressee: "" };
+  }
+  return { name: recipientName, addressee: withHonorific(addressee) };
+}
+
 export function buildSnapshot(
   recipient: Recipient,
   settings: Settings,
